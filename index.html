@@ -984,7 +984,7 @@ $("rPrev").onclick=()=>shiftR(-1);$("rNext").onclick=()=>shiftR(1);
 document.querySelectorAll("#rseg button").forEach(b=>b.onclick=()=>{rv=+b.dataset.r;renderProg()});
 
 /* ---- activity ---- */
-function baseSteps(P){return[3000,5000,7500,10000,12500][P.act]}
+function baseSteps(P){return[3000,5000,7500,10500,13000][P.act]}
 function actBurn(k){
   const P=S.prof,a=S.act[k];if(!P||!a)return{walk:0,gym:0,total:0};
   const walk=Math.max(0,(a.steps||0)-baseSteps(P))*0.00057*P.w,gym=a.gym?(a.mins||60)/60*4*P.w:0;
@@ -1042,7 +1042,7 @@ function renderBal(){
   p.textContent=msg;c.appendChild(p);
 }
 /* ---- me / body stats ---- */
-const ACT=[["Sedentary","Desk job, little exercise",1.2],["Light","Exercise 1–3 days a week",1.375],["Moderate","Exercise 3–5 days a week",1.55],["Active","Exercise 6–7 days a week",1.725],["Very active","Hard training or a physical job",1.9]];
+const ACT=[["Mostly sitting","Desk day, under 4,000 steps",1.2],["Lightly active","Some walking, about 4,000–6,000 steps",1.3],["On your feet often","About 6,000–9,000 steps a day",1.4],["Very active day","Mostly standing or walking, 9,000–12,000 steps",1.5],["Physical job","Manual work, 12,000+ steps a day",1.6]];
 const GOALS=[["lose","Lose weight","Calorie deficit"],["keep","Maintain","Stay at your current weight"],["gain","Gain weight","Calorie surplus"]];
 const WQ={
   name:["What’s your name?","Used to greet you.","text"],
@@ -1050,7 +1050,7 @@ const WQ={
   sex:["Sex","Your body’s calorie burn formula depends on it.",[["m","Male"],["f","Female"]]],
   h:["How tall are you?","In centimetres.","number"],
   w:["What do you weigh now?","In kilograms.","number"],
-  act:["How active are you?","Pick what fits a normal week.",ACT.map((a,i)=>[i,a[0],a[1]])],
+  act:["How active is your normal day?","Think about daily life only, not workouts. You log gym sessions separately.",ACT.map((a,i)=>[i,a[0],a[1]])],
   goal:["What’s your goal?","You can change this anytime.",GOALS],
   pace:["How fast?","Slower is easier to stick with.",[[.25,"Gentle","About 0.25 kg a week"],[.5,"Steady","About 0.5 kg a week"],[.75,"Fast","About 0.75 kg a week"]]],
   target:["Target weight","In kilograms. Leave blank to skip.","number"]
@@ -1080,7 +1080,7 @@ function wTake(){const k=curSteps()[wi],i=$("wIn");if(!i)return true;const v=i.v
   if(k==="target"){wD.target=v&&n1(v)>0?n1(v):null;return true}
   const n=n1(v),lim={age:[13,100],h:[100,230],w:[30,300]}[k];if(!(n>=lim[0]&&n<=lim[1])){toast("Please enter a number between "+lim[0]+" and "+lim[1]);return false}wD[k]=n;return true}
 $("wNext").onclick=()=>{if(wBusy||!wTake())return;if(wi<curSteps().length-1){wi++;showStep(1);return}
-  const first=!S.prof,wChanged=!S.prof||S.prof.w!==wD.w;S.prof=wD;S.prof.wlog=Array.isArray(S.prof.wlog)?S.prof.wlog:[];
+  const first=!S.prof,wChanged=!S.prof||S.prof.w!==wD.w;S.prof=wD;S.prof.v=2;S.prof.wlog=Array.isArray(S.prof.wlog)?S.prof.wlog:[];
   if(wChanged){const k=key(new Date());S.prof.wlog=S.prof.wlog.filter(z=>z.d!==k).concat([{d:k,w:wD.w}])}
   S.goal=calcBody().goal;saveGoal();render(false);renderMe();if(first){showDone();setTimeout(()=>$("wsheet").classList.remove("on"),700)}else $("wsheet").classList.remove("on")};
 $("wBack").onclick=()=>{if(wBusy)return;if(wi){wTake();wi--;showStep(-1)}else $("wsheet").classList.remove("on")};
@@ -1095,6 +1095,7 @@ function renderMe(){
   const P=S.prof,c=calcBody(),hr=new Date().getHours();
   $("meHi").textContent=(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening")+(P.name?", "+P.name:"");
   const g=$("meGoal");g.textContent="";g.style.animation="none";void g.offsetWidth;g.style.animation="";
+  if(P.v!==2){const u=document.createElement("div");u.className="gwarn";u.style.cssText="margin:0 0 10px;font-weight:600";u.textContent="Activity levels now count daily life only, since gym sessions are logged separately. Tap Edit details and pick yours again so your goal stays accurate.";g.appendChild(u)}
   const t=document.createElement("div");t.className="sub";t.textContent=GOALS.find(x=>x[0]===P.goal)[1];
   const m=document.createElement("b");m.style.cssText="display:block;font-size:22px;margin:4px 0";
   m.textContent=P.goal==="keep"?"Stay around "+P.w+" kg":(P.goal==="lose"?"Losing ":"Gaining ")+c.pace+" kg a week";g.append(t,m);
