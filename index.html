@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bite</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bite">
+<link rel="apple-touch-icon" href="icon-1024.png">
+<link rel="icon" href="icon-1024.png">
+<style>html,body{margin:0;height:100%;background:#000;color:#98989f;font:16px -apple-system,sans-serif}</style>
+</head>
+<body>
+<script>
+/* Loads the main app (app.html) and adds the activity feature (activity.js). */
+fetch("app.html",{cache:"no-cache"}).then(function(r){
+  if(!r.ok)throw new Error("app.html "+r.status);
+  return r.text();
+}).then(function(h){
+  var i=h.lastIndexOf("</body>");
+  var add='<script src="activity.js"><\/script>';
+  h=i>-1?h.slice(0,i)+add+h.slice(i):h+add;
+  document.open();document.write(h);document.close();
+}).catch(function(e){
+  document.body.style.padding="40px 24px";
+  document.body.textContent="Couldn’t load Bite ("+e.message+"). Check your connection and reopen the app.";
+});
+</script>
+</body>
+</html>
