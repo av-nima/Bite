@@ -135,7 +135,7 @@ body.pme #tabs .th{opacity:0}
 .wopt.cur{background:var(--blue);color:#fff}.wopt.cur small{color:rgba(255,255,255,.8)}
 #splash{position:fixed;inset:0;min-height:100lvh;z-index:300;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#2c2c2e 0%,#141414 55%,#000 100%)}
 #spSvg{width:min(54vw,260px);height:auto;overflow:visible}
-#spBite{transform:scale(0);transform-box:view-box;transform-origin:700px 330px}
+
 .ob{position:fixed;inset:0;z-index:200;background:var(--bg);overflow:hidden;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:center}
 .ob.on{display:flex;animation:fade .5s both}
 .ob.out{animation:obout .6s cubic-bezier(.22,1,.36,1) both}
@@ -333,6 +333,7 @@ body.dmin main{padding-bottom:90px!important}
   <div id="log"></div>
   <p class="hint" id="hint"></p>
   <button class="bklink" id="bk">Back up or restore your data</button>
+  <p class="hint" id="ver" style="text-align:center;margin-top:6px">Bite · build 2026-12-13 · activity-adjusted goal</p>
   </div>
   <div id="pgFoods">
     <h1 id="fTitle">My Foods</h1>
@@ -436,7 +437,7 @@ body.dmin main{padding-bottom:90px!important}
   <div class="err" id="msErr" role="status"></div>
 </div></div>
 
-<div id="splash"><svg id="spSvg" viewBox="0 0 1024 1024" aria-label="Bite"><defs><mask id="spM" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path id="spBite" fill="#000" d="M512,177 L529,176 L566,180 L602,188 L632,198 L685,224 L709,240 L735,262 L762,288 L782,314 L802,343 L816,372 L832,411 L840,446 L846,480 L846,511 L822,511 L822,488 L817,452 L805,456 L788,456 L778,454 L764,448 L756,442 L746,430 L740,417 L738,405 L736,404 L715,410 L700,410 L682,406 L700,440 L708,466 L712,489 L712,511 L697,512 L696,488 L688,453 L676,425 L652,390 L627,366 L610,354 L590,344 L552,330 L512,326 L512,310 L534,312 L557,316 L583,324 L617,340 L614,323 L614,308 L618,287 L618,286 L606,284 L593,278 L585,272 L574,259 L570,251 L566,235 L568,218 L572,206 L535,200 L512,200 L512,177Z"/></mask></defs><g mask="url(#spM)"><circle id="spRing" cx="512" cy="512" r="256" pathLength="100" fill="none" stroke="#fff" stroke-width="110" transform="rotate(-90 512 512)" style="stroke-dasharray:100;stroke-dashoffset:100"/></g></svg></div>
+<div id="splash"><svg id="spSvg" viewBox="0 0 1024 1024" aria-label="Bite"><defs><mask id="spM" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path id="spBite" fill="#000" transform="translate(700 330) scale(0) translate(-700 -330)" d="M512,177 L529,176 L566,180 L602,188 L632,198 L685,224 L709,240 L735,262 L762,288 L782,314 L802,343 L816,372 L832,411 L840,446 L846,480 L846,511 L822,511 L822,488 L817,452 L805,456 L788,456 L778,454 L764,448 L756,442 L746,430 L740,417 L738,405 L736,404 L715,410 L700,410 L682,406 L700,440 L708,466 L712,489 L712,511 L697,512 L696,488 L688,453 L676,425 L652,390 L627,366 L610,354 L590,344 L552,330 L512,326 L512,310 L534,312 L557,316 L583,324 L617,340 L614,323 L614,308 L618,287 L618,286 L606,284 L593,278 L585,272 L574,259 L570,251 L566,235 L568,218 L572,206 L535,200 L512,200 L512,177Z"/></mask></defs><g mask="url(#spM)"><circle id="spRing" cx="512" cy="512" r="256" pathLength="100" fill="none" stroke="#fff" stroke-width="110" transform="rotate(-90 512 512)" style="stroke-dasharray:100;stroke-dashoffset:100"/></g></svg></div>
 <script>setTimeout(function(){var e=document.getElementById("splash");if(e)e.style.display="none"},7000)</script>
 <div id="hello" class="ob"><div class="hw"><svg id="hSvg" viewBox="0 0 320 160" aria-label="hello"><path id="hP" pathLength="1"/></svg></div><button class="obgo" id="hGo">Get started</button></div>
 <div id="done" class="ob"><div class="gdisc"><svg viewBox="0 0 120 120" class="dck"><circle cx="60" cy="60" r="50" pathLength="100"/><path d="M38 62 L54 77 L84 45" pathLength="100"/></svg></div><h2 id="dT">You’re all set</h2><p id="dS"></p><button class="obgo" id="dGo">Start using Bite</button></div>
@@ -582,12 +583,14 @@ function render(anim,newIds){
   $("leftl").textContent=left>=0?"Remaining":"Over goal";
   tween($("left"),Math.abs(left));
   $("goal").textContent=S.goal+" goal";
-  const fm=$("fml");fm.style.display=credit?"block":"none";
+  const fm=$("fml"),ac=S.act[k]||{},logged=(ac.steps>0)||ac.gym;fm.style.display=credit||logged?"block":"none";
   if(credit)fm.textContent=t.c.toLocaleString()+" eaten − "+credit.toLocaleString()+" activity = "+net.toLocaleString()+" net · goal "+S.goal.toLocaleString();
+  else if(logged)fm.textContent="No extra calories earned yet. Your usual daily steps are already built into your goal.";
   $("arc").style.strokeDashoffset=100*(1-Math.max(0,Math.min(1,net/S.goal)));
   $("arc").style.stroke=left<0?"var(--warn)":"var(--acc)";
-  let tg={p:Math.round(S.goal*.25/4),c:Math.round(S.goal*.5/4),f:Math.round(S.goal*.25/9)};
-  if(S.prof&&S.prof.w){const pp=Math.round(S.prof.w*(S.prof.goal==="lose"?2:1.6)),ff=Math.round(S.goal*.25/9);tg={p:pp,f:ff,c:Math.max(0,Math.round((S.goal-pp*4-ff*9)/4))}}
+  const effG=S.goal+Math.max(0,credit);
+  let tg={p:Math.round(effG*.25/4),c:Math.round(effG*.5/4),f:Math.round(effG*.25/9)};
+  if(S.prof&&S.prof.w){const pp=Math.round(S.prof.w*(S.prof.goal==="lose"?2:1.6)),ff=Math.round(effG*.25/9);tg={p:pp,f:ff,c:Math.max(0,Math.round((effG-pp*4-ff*9)/4))}}
   [["p",t.p],["c",t.cb],["f",t.f]].forEach(([x,v])=>{
     $("t"+x).textContent=v+"/"+tg[x]+"g";
     $("b"+x).style.width=Math.min(100,v/tg[x]*100)+"%";
@@ -1144,20 +1147,22 @@ function showDone(){
 }
 $("dGo").onclick=()=>{const d=$("done");d.animate([{opacity:1,transform:"none"},{opacity:0,transform:"scale(1.05)"}],{duration:500,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"}).finished.then(()=>{d.classList.remove("on");d.getAnimations().forEach(a=>a.cancel())})};
 function runSplash(){
-  const sp=$("splash"),E="cubic-bezier(.22,1,.36,1)";let done=false;
-  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const sp=$("splash"),ring=$("spRing"),bite=$("spBite"),svg=$("spSvg");
+  const ease={out:t=>1-Math.pow(1-t,4),io:t=>t<.5?8*t*t*t*t:1-Math.pow(-2*t+2,4)/2,spring:t=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)}};
+  const tw=(ms,f,e)=>new Promise(r=>{const t0=performance.now();const step=n=>{const t=Math.min(1,(n-t0)/ms);f(e(t));t<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)});
+  const wt=ms=>new Promise(r=>setTimeout(r,ms));
   return new Promise(res=>{
-    const end=()=>{if(done)return;done=true;sp.style.display="none";res()};
-    sp.onclick=()=>{if(!done)sp.animate([{opacity:1},{opacity:0}],{duration:250,fill:"forwards"}).finished.then(end)};
+    let fin=false;const end=()=>{if(fin)return;fin=true;sp.style.display="none";res()};
+    setTimeout(end,6500);
     (async()=>{try{
-      await wait(250);
-      await $("spRing").animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:1250,easing:"cubic-bezier(.65,0,.25,1)",fill:"forwards"}).finished;
-      $("spSvg").animate([{transform:"scale(1)"},{transform:"scale(.94)"},{transform:"scale(1)"}],{duration:520,easing:E,delay:20});
-      await $("spBite").animate([{transform:"scale(0)"},{transform:"scale(1.04)"},{transform:"scale(1)"}],{duration:420,easing:"cubic-bezier(.34,1.56,.64,1)",fill:"forwards"}).finished;
-      await wait(450);
-      if(done)return;
-      await sp.animate([{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(1.12)"}],{duration:650,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"}).finished;
-    }catch(e){}end()})();
+      ring.style.strokeDashoffset=100;
+      await wt(500);
+      await tw(1300,v=>{ring.style.strokeDashoffset=100*(1-v)},ease.io);
+      tw(520,v=>{svg.style.transform="scale("+(1-.06*Math.sin(Math.PI*v))+")"},t=>t);
+      await tw(460,v=>{bite.setAttribute("transform","translate(700 330) scale("+Math.max(0,v)+") translate(-700 -330)")},ease.spring);
+      await wt(600);
+      await tw(650,v=>{sp.style.opacity=1-v;sp.style.transform="scale("+(1+.12*v)+")"},t=>t*t*(3-2*t));
+    }catch(e){await wt(1500)}end()})();
   });
 }
 runSplash().then(()=>setTimeout(()=>{if(!S.prof)showHello();else if(new Date().getHours()>=17&&(S.act[key(new Date())]||{}).gym===undefined&&!(S.act[key(new Date())]||{}).asked)askGym()},150));
