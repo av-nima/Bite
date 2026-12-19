@@ -394,6 +394,28 @@ body.dmin main{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!impo
 .dock{border-radius:34px}
 #tabs{padding:7px}
 #tabs button{padding:9px 0 8px}
+/* ---- beta invite ---- */
+.inv{position:fixed;inset:0;z-index:250;display:none;background:var(--glow),var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(40px + env(safe-area-inset-top,0px)) 20px calc(30px + env(safe-area-inset-bottom,0px))}
+.inv.on{display:block;animation:fade .5s both}
+.inv .wrap{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.inv .pill{align-self:flex-start;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);background:var(--fill);border:1px solid var(--gb)}
+.inv h2{font:600 38px/1.08 ui-serif,"New York",Georgia,serif;letter-spacing:-.025em;margin:0}
+.inv p{margin:0;color:var(--mute);font-size:16px;line-height:1.45}
+.inv .q{font-weight:600;color:var(--ink);font-size:17px;margin-top:6px}
+.inv .os{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inv .opt{padding:18px 12px;border-radius:26px;text-align:center;font-weight:600;font-size:17px;background:var(--card);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--gtop),var(--shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.inv .opt small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:2px}
+.inv .opt.cur{background:var(--pri);color:#fff;border-color:rgba(255,255,255,.35)}.inv .opt.cur small{color:rgba(255,255,255,.75)}
+.inv .steps{display:none;padding:18px;border-radius:28px;background:var(--card);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--gtop),var(--shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.inv .steps.on{display:block;animation:pop .4s both}
+.inv .steps h3{margin:0 0 12px;font-size:17px}
+.inv ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;counter-reset:s}
+.inv li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;line-height:1.4;counter-increment:s}
+.inv li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--fill);border:1px solid var(--gb)}
+.inv li svg{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.inv .tip{font-size:13px;color:var(--mute);margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.inv .go2{width:100%;padding:17px;border-radius:999px;background:var(--pri);color:#fff;font-weight:600;font-size:17px;border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 12px 32px var(--prish)}
+.inv .skip{align-self:center;color:var(--mute);font-size:14px;padding:6px 10px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -460,6 +482,7 @@ body.dmin main{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!impo
     <div class="sgh">Data &amp; AI</div>
     <div class="card">
       <button class="lrow" id="bk">Back up or restore your data<span>›</span></button>
+      <button class="lrow" id="inviteBtn">Beta invite &amp; install help<span>›</span></button>
       <div class="lrow" style="display:block;cursor:default">AI estimates
         <div class="snote" style="margin:2px 0 0">Paste your Worker URL to turn on the ✦ estimator. Leave empty to turn it off.</div>
         <div class="aurl"><input id="setAi" type="url" placeholder="https://…" autocapitalize="off" autocorrect="off"><button id="setAiGo">Save</button></div>
@@ -555,6 +578,38 @@ body.dmin main{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!impo
   <div class="err" id="msErr" role="status"></div>
 </div></div>
 
+<div class="inv" id="inv" role="dialog" aria-label="Beta invite"><div class="wrap">
+<span class="pill">Beta invite</span>
+<h2>You’re invited by Nima to beta test Bite</h2>
+<p>Bite is a simple, private calorie diary. Try it for a few days and tell Nima what you think.</p>
+<div class="q">Which phone do you use?</div>
+<div class="os"><button class="opt" data-os="ios">iPhone<small>iOS</small></button><button class="opt" data-os="android">Android<small>Chrome</small></button></div>
+<div class="steps" id="invSteps"><h3 id="invH"></h3><ol id="invOl"></ol><div class="tip">Add Bite to your home screen before you start logging. Your food log is saved inside the app on your phone.</div></div>
+<button class="go2" id="invGo">Continue to Bite</button>
+<button class="skip" id="invSkip">I’ll do this later</button>
+</div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},inv=$("inv");
+var SH='<svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>';
+var ST={
+ios:["Add Bite on iPhone",["Open this page in <b>Safari</b>.","Tap the <b>Share</b> button "+SH+" at the bottom of the screen.","Scroll down and tap <b>Add to Home Screen</b>.","Tap <b>Add</b> at the top right.","Open <b>Bite</b> from your home screen."]],
+android:["Add Bite on Android",["Open this page in <b>Chrome</b>.","Tap the <b>⋮</b> menu at the top right.","Tap <b>Add to Home screen</b> or <b>Install app</b>.","Tap <b>Install</b> or <b>Add</b> to confirm.","Open <b>Bite</b> from your home screen."]]};
+function pick(os){
+  document.querySelectorAll("#inv .opt").forEach(function(b){b.classList.toggle("cur",b.dataset.os===os)});
+  $("invH").textContent=ST[os][0];var ol=$("invOl");ol.innerHTML="";
+  ST[os][1].forEach(function(t){var li=document.createElement("li");li.innerHTML="<span>"+t+"</span>";ol.appendChild(li)});
+  $("invSteps").classList.add("on");
+}
+document.querySelectorAll("#inv .opt").forEach(function(b){b.onclick=function(){pick(b.dataset.os)}});
+function close(){try{localStorage.setItem("bite-invite-seen","1")}catch(e){}inv.classList.remove("on")}
+$("invGo").onclick=close;$("invSkip").onclick=close;
+window.showInvite=function(){inv.scrollTop=0;inv.classList.add("on");var u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u))pick("ios");else if(/Android/.test(u))pick("android")};
+var seen=false;try{seen=localStorage.getItem("bite-invite-seen")==="1"}catch(e){}
+var app=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+if(!seen&&!app){window.showInvite();try{localStorage.setItem("bite-invite-seen","1")}catch(e){}}
+})();
+</script>
 <div id="splash"><svg id="spSvg" viewBox="0 0 1024 1024" aria-label="Bite"><defs><mask id="spM" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path id="spBite" fill="#000" transform="translate(700 330) scale(0) translate(-700 -330)" d="M512,177 L529,176 L566,180 L602,188 L632,198 L685,224 L709,240 L735,262 L762,288 L782,314 L802,343 L816,372 L832,411 L840,446 L846,480 L846,511 L822,511 L822,488 L817,452 L805,456 L788,456 L778,454 L764,448 L756,442 L746,430 L740,417 L738,405 L736,404 L715,410 L700,410 L682,406 L700,440 L708,466 L712,489 L712,511 L697,512 L696,488 L688,453 L676,425 L652,390 L627,366 L610,354 L590,344 L552,330 L512,326 L512,310 L534,312 L557,316 L583,324 L617,340 L614,323 L614,308 L618,287 L618,286 L606,284 L593,278 L585,272 L574,259 L570,251 L566,235 L568,218 L572,206 L535,200 L512,200 L512,177Z"/></mask></defs><g mask="url(#spM)"><circle id="spRing" cx="512" cy="512" r="256" pathLength="100" fill="none" stroke="#fff" stroke-width="110" transform="rotate(-90 512 512)" style="stroke-dasharray:100;stroke-dashoffset:100"/></g></svg></div>
 <script>setTimeout(function(){var e=document.getElementById("splash");if(e)e.style.display="none"},7000)</script>
 <div id="hello" class="ob"><div class="hw"><svg id="hSvg" viewBox="0 0 320 160" aria-label="hello"><path id="hP" pathLength="1"/></svg></div><button class="obgo" id="hGo">Get started</button></div>
@@ -1316,6 +1371,7 @@ function renderMe(){
   $("setAi").value=aiUrl;
   renderBuild();
 }
+$("inviteBtn").onclick=()=>window.showInvite();
 $("setAiGo").onclick=()=>{
   const u=$("setAi").value.trim();
   if(u&&!/^https:\/\//.test(u)){toast("The URL should start with https://");return}
