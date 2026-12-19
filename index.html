@@ -333,7 +333,7 @@ body.dmin main{padding-bottom:90px!important}
   <div id="log"></div>
   <p class="hint" id="hint"></p>
   <button class="bklink" id="bk">Back up or restore your data</button>
-  <p class="hint" id="ver" style="text-align:center;margin-top:6px">Bite · build 2026-12-13 · activity-adjusted goal</p>
+  <p class="hint" id="ver" style="text-align:center;margin-top:6px">Bite · build 2026-12-19 · barcode scanner</p>
   </div>
   <div id="pgFoods">
     <h1 id="fTitle">My Foods</h1>
@@ -1303,6 +1303,144 @@ setAI(!!aiUrl);
 setMeal(mi);render(true);
 requestAnimationFrame(()=>setTimeout(scrollSel,50));
 initDb();
+</script>
+<script id="bite-scanner">
+/* Barcode scanner: scan -> Open Food Facts lookup -> add to diary. */
+(function(){
+"use strict";
+const ZX="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+const API="https://world.openfoodfacts.org/api/v2/product/";
+S.bc=S.bc&&typeof S.bc==="object"?S.bc:{};
+
+const st=document.createElement("style");
+st.textContent="#chrow{display:flex!important}#scOv{background:#000;align-items:stretch;z-index:260}"+
+".scw{position:relative;width:100%;flex:1;overflow:hidden}#scV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}"+
+".scf{position:absolute;left:8%;right:8%;top:28%;height:24%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}"+
+".sct{position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);left:16px;right:16px;text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}"+
+".scb{position:absolute;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap}"+
+".scb input{flex:1;min-width:0;font:inherit;font-size:16px;color:#fff;background:rgba(255,255,255,.2);border:0;border-radius:12px;padding:12px;outline:none}"+
+".scb input::placeholder{color:rgba(255,255,255,.7)}.scb button{background:rgba(255,255,255,.22);color:#fff;border-radius:12px;padding:12px 16px;font-weight:600}"+
+".scx{width:100%}.sunit{display:flex;gap:6px}.sunit button{flex:none;padding:9px 12px;border-radius:10px;background:var(--fill);font-weight:600;font-size:14px}.sunit button.cur{background:var(--blue);color:#fff}";
+document.head.appendChild(st);
+
+document.body.insertAdjacentHTML("beforeend",
+'<div class="sheet" id="scOv"><div class="scw"><video id="scV" playsinline muted></video><div class="scf"></div><div class="sct" id="scT"></div>'+
+'<div class="scb"><input id="scNum" type="text" inputmode="numeric" placeholder="Or type the barcode number" autocomplete="off"><button id="scGo">Look up</button><button id="scX" class="scx">Cancel</button></div></div></div>'+
+'<div class="sheet" id="scSheet"><div class="sh tall"><h2>Add scanned food</h2>'+
+'<input id="scName" type="text" placeholder="Name" autocomplete="off"><p class="pday" id="scNote" style="margin:8px 0 12px"></p>'+
+'<div class="row2" id="scAmtRow"><span id="scAL" style="font-size:14px;color:var(--mute)">Amount</span><input id="scAmt" type="number" inputmode="decimal" value="1"><div class="sunit"><button id="scU1">Serving</button><button id="scU2">Grams</button></div></div>'+
+'<div class="g4"><label>kcal<input id="scCal" type="number" inputmode="numeric"></label><label>Protein g<input id="scP" type="number" inputmode="decimal"></label><label>Carbs g<input id="scC" type="number" inputmode="decimal"></label><label>Fat g<input id="scF" type="number" inputmode="decimal"></label></div>'+
+'<label class="srv">Meal <select id="scMeal"><option value="0">Breakfast</option><option value="1">Lunch</option><option value="2">Dinner</option><option value="3">Snack</option></select></label>'+
+'<div class="eb"><button id="scCancel">Cancel</button><button id="scAdd" style="background:var(--blue);color:#fff">Add</button></div></div></div>');
+
+const b1=document.createElement("button");b1.className="chedit";b1.textContent="📷 Scan";b1.onclick=openScan;
+$("chrow").insertBefore(b1,$("chEdit"));
+const fb=document.createElement("button");fb.className="fbtn ofoods";fb.textContent="📷 Scan";fb.onclick=openScan;
+document.querySelector(".fbtns").appendChild(fb);
+
+/* ---- camera ---- */
+let reader=null;
+const setT=t=>{$("scT").textContent=t};
+const loadZX=()=>window.ZXing?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=ZX;s.onload=ok;s.onerror=()=>no(new Error("scanner library"));document.head.appendChild(s)});
+async function openScan(){
+  $("scNum").value="";$("scOv").classList.add("on");setT("Starting camera…");
+  try{
+    await loadZX();
+    const Z=window.ZXing,h=new Map();
+    h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);
+    reader=new Z.BrowserMultiFormatReader(h,250);
+    setT("Point the camera at the barcode");
+    await reader.decodeFromConstraints({video:{facingMode:{ideal:"environment"}}},$("scV"),res=>{
+      if(!res)return;const c=res.getText();
+      if(/^\d{8,14}$/.test(c)){stopScan();$("scOv").classList.remove("on");try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}lookup(c)}
+    });
+  }catch(e){setT("Camera unavailable"+(e&&e.name?" ("+e.name+")":"")+". Type the barcode number below.")}
+}
+function stopScan(){
+  try{reader&&reader.reset()}catch(e){}reader=null;
+  const v=$("scV");if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}
+}
+$("scX").onclick=()=>{stopScan();$("scOv").classList.remove("on")};
+$("scGo").onclick=()=>{
+  const c=$("scNum").value.replace(/\s/g,"");
+  if(!/^\d{8,14}$/.test(c)){setT("A barcode is 8 to 14 digits.");return}
+  stopScan();$("scOv").classList.remove("on");lookup(c);
+};
+
+/* ---- lookup ---- */
+function parse(j){
+  const p=j&&j.status===1&&j.product;if(!p)return null;
+  const n=p.nutriments||{},f=v=>(v==null||isNaN(+v))?null:+v;
+  let kc=f(n["energy-kcal_100g"]);if(kc==null&&f(n["energy_100g"])!=null)kc=n["energy_100g"]/4.184;
+  const br=(p.brands||"").split(",")[0].trim(),pn=(p.product_name||"").trim();
+  const name=(br&&!pn.toLowerCase().includes(br.toLowerCase())?br+" ":"")+pn;
+  if(kc==null)return{name:name.slice(0,80),incomplete:true};
+  let sg=parseFloat(p.serving_quantity);if(!(sg>0&&sg<=2000))sg=null;
+  return{name:name.slice(0,80),per:{cal:kc,p:f(n.proteins_100g)||0,c:f(n.carbohydrates_100g)||0,f:f(n.fat_100g)||0},sg,
+    note:"From Open Food Facts"+(sg?" · 1 serving = "+sg+" g":" · values are per 100 g")+". Check them against the pack."};
+}
+async function lookup(code){
+  const k=S.bc[code];
+  if(k&&S.lib[k]){const v=S.lib[k];openSc({code,name:v.name,per:{cal:v.cal,p:v.p,c:v.c,f:v.f},sg:100,noG:true,note:"Your saved numbers for this barcode."});return}
+  toast("Looking up "+code+"…");
+  try{
+    const r=await fetch(API+code+".json?fields=product_name,brands,serving_quantity,nutriments"),o=parse(await r.json());
+    if(o&&!o.incomplete){openSc(Object.assign({code},o));return}
+    openSc({code,manual:true,name:o?o.name:"",note:(o?"The database has no calories for this one.":"Not in the database yet.")+" Type the numbers from the label (per serving) and Bite will remember this barcode."});
+  }catch(e){openSc({code,manual:true,name:"",note:"Couldn’t reach the database. Type the numbers from the label and Bite will remember this barcode."})}
+}
+
+/* ---- confirm sheet ---- */
+let sc=null;
+function recalc(){
+  if(!sc||sc.manual)return;
+  const a=parseFloat($("scAmt").value)||0,k=(sc.unit==="serving"?a*sc.sg:a)/100;
+  $("scCal").value=Math.round(sc.per.cal*k);$("scP").value=Math.round(sc.per.p*k);$("scC").value=Math.round(sc.per.c*k);$("scF").value=Math.round(sc.per.f*k);
+}
+function setUnit(u){
+  sc.unit=u;$("scU1").classList.toggle("cur",u==="serving");$("scU2").classList.toggle("cur",u==="g");
+  $("scAmt").value=u==="serving"?1:100;recalc();
+}
+function openSc(o){
+  sc=o;$("scName").value=o.name||"";$("scNote").textContent=o.note;$("scMeal").value=String(mi);
+  $("scAmtRow").style.display=o.manual?"none":"flex";
+  $("scU1").style.display=(o.sg&&!o.noG)?"":"none";$("scU2").style.display=o.noG?"none":"";
+  $("scAL").textContent=o.noG?"Servings":"Amount";
+  ["scCal","scP","scC","scF"].forEach(i=>$(i).value="");
+  if(!o.manual)setUnit(o.sg?"serving":"g");
+  $("scSheet").classList.add("on");
+}
+$("scAmt").oninput=recalc;
+$("scU1").onclick=()=>setUnit("serving");$("scU2").onclick=()=>setUnit("g");
+$("scCancel").onclick=()=>$("scSheet").classList.remove("on");
+$("scSheet").addEventListener("click",e=>{if(e.target===$("scSheet"))$("scSheet").classList.remove("on")});
+$("scAdd").onclick=()=>{
+  const name=$("scName").value.trim().slice(0,80);
+  if(!name){$("scName").focus();return}
+  if($("scCal").value===""){$("scCal").focus();return}
+  const e={id:Date.now()+"-"+Math.random().toString(36).slice(2,5),meal:MEALS[+$("scMeal").value],name,cal:num($("scCal").value),p:num($("scP").value),c:num($("scC").value),f:num($("scF").value),src:"saved"};
+  const div=(!sc.manual&&sc.unit==="serving"&&parseFloat($("scAmt").value)>0)?parseFloat($("scAmt").value):1;
+  S.lib[norm(name)]={name,cal:Math.round(e.cal/div),p:Math.round(e.p/div),c:Math.round(e.c/div),f:Math.round(e.f/div)};
+  S.hide=S.hide.filter(h=>h!==norm(name));S.bc[sc.code]=norm(name);
+  const k=key(cur);S.days[k]=(S.days[k]||[]).concat([e]);saveDay(k);saveGoal();
+  $("scSheet").classList.remove("on");render(false,[e.id]);
+  if(document.body.classList.contains("pfoods"))renderFoods();
+  toast("Added to "+e.meal+" · +"+e.cal+" kcal");
+};
+
+/* ---- backup includes barcodes ---- */
+const _b=backupJSON;
+window.backupJSON=function(){const o=JSON.parse(_b());o.bc=S.bc;return JSON.stringify(o)};
+const _r=$("bRestore").onclick;
+$("bRestore").onclick=function(){
+  try{
+    const d=JSON.parse($("bText").value.trim());
+    if(d&&d.bc&&typeof d.bc==="object"){Object.keys(d.bc).forEach(c=>{if(/^\d{8,14}$/.test(c)&&!S.bc[c]&&typeof d.bc[c]==="string")S.bc[c]=d.bc[c].slice(0,80)});save()}
+  }catch(e){}
+  return _r.apply(this,arguments);
+};
+})();
+
 </script>
 </body>
 </html>
